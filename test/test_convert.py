@@ -280,13 +280,28 @@ class TestBuildMztabm(unittest.TestCase):
         self.assertTrue(uri.startswith("http"))
 
     def test_database_software_version(self):
-        """database[1] version and param value must match the software version."""
+        """database[1] uses a user term and preserves the software version."""
         from mtbsccli.convert import _METABOSCAPE_VERSION
 
         result = self._build()
         db = result.metadata.database[0]
         self.assertEqual(db.version, _METABOSCAPE_VERSION)
         self.assertEqual(db.param.value, _METABOSCAPE_VERSION)
+        self.assertEqual(db.param.name, "MetaboScape")
+        self.assertEqual(db.param.cv_label, "")
+        self.assertEqual(db.param.cv_accession, "")
+
+    def test_sme_identification_method_uses_user_term(self):
+        """SME identification_method must not use a disallowed CV term."""
+        from mtbsccli.convert import _METABOSCAPE_VERSION
+
+        result = self._build()
+        for sme in result.small_molecule_evidence:
+            method = sme.identification_method
+            self.assertEqual(method.name, "MetaboScape")
+            self.assertEqual(method.value, _METABOSCAPE_VERSION)
+            self.assertEqual(method.cv_label, "")
+            self.assertEqual(method.cv_accession, "")
 
     def test_metadata_assays_match_analyses(self):
         """One assay per analysis_id in the intensity matrix."""

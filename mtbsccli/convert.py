@@ -614,8 +614,6 @@ def build_mztabm(
         database=[
             Database(
                 param=Parameter(
-                    cv_label=_METABOSCAPE_PARAM.cv_label,
-                    cv_accession=_METABOSCAPE_PARAM.cv_accession,
                     name=_METABOSCAPE_PARAM.name,
                     value=software_version,
                 ),
@@ -771,8 +769,6 @@ def build_mztabm(
                     SpectraReference(ms_run=1, reference=_DUMMY_SPECTRA_REF)
                 ],
                 identification_method=Parameter(
-                    cv_label=_METABOSCAPE_PARAM.cv_label,
-                    cv_accession=_METABOSCAPE_PARAM.cv_accession,
                     name=_METABOSCAPE_PARAM.name,
                     value=software_version,
                 ),
