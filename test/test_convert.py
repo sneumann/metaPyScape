@@ -24,6 +24,7 @@ Strategy
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 import unittest
@@ -280,13 +281,28 @@ class TestBuildMztabm(unittest.TestCase):
         self.assertTrue(uri.startswith("http"))
 
     def test_database_software_version(self):
-        """database[1] version and param value must match the software version."""
+        """database[1] uses a user term and preserves the software version."""
         from mtbsccli.convert import _METABOSCAPE_VERSION
 
         result = self._build()
         db = result.metadata.database[0]
         self.assertEqual(db.version, _METABOSCAPE_VERSION)
         self.assertEqual(db.param.value, _METABOSCAPE_VERSION)
+        self.assertEqual(db.param.name, "MetaboScape")
+        self.assertEqual(db.param.cv_label, "")
+        self.assertEqual(db.param.cv_accession, "")
+
+    def test_sme_identification_method_uses_user_term(self):
+        """SME identification_method must not use a disallowed CV term."""
+        from mtbsccli.convert import _METABOSCAPE_VERSION
+
+        result = self._build()
+        for sme in result.small_molecule_evidence:
+            method = sme.identification_method
+            self.assertEqual(method.name, "MetaboScape")
+            self.assertEqual(method.value, _METABOSCAPE_VERSION)
+            self.assertEqual(method.cv_label, "")
+            self.assertEqual(method.cv_accession, "")
 
     def test_metadata_assays_match_analyses(self):
         """One assay per analysis_id in the intensity matrix."""
@@ -746,7 +762,7 @@ class TestBuildMztabm(unittest.TestCase):
         self.assertIsNotNone(sme.theoretical_mass_to_charge)
         self.assertEqual(sme.spectra_references[0].ms_run_ref, 1)
         self.assertEqual(sme.spectra_references[0].reference, "index=5")
-        self.assertEqual(sme.id_confidence_measure, [0.0])
+        self.assertEqual(sme.id_confidence_measure, [None])
         self.assertEqual(sme.rank, 1)
         by_identifier = {item.identifier: item.value for item in sme.opt}
         self.assertEqual(by_identifier["global_featureId"], sme.evidence_input_id)
@@ -760,6 +776,19 @@ class TestBuildMztabm(unittest.TestCase):
             annotated.id_confidence_measure,
             [self.feature_table[42].primary_annotation.aq_scores.msms_score],
         )
+
+    def test_non_finite_sme_confidence_is_null(self):
+        result = self._build()
+        for feature, evidence in zip(
+            self.feature_table, result.small_molecule_evidence
+        ):
+            score = getattr(
+                getattr(feature.primary_annotation, "aq_scores", None),
+                "msms_score",
+                None,
+            )
+            if score is not None and not math.isfinite(score):
+                self.assertEqual(evidence.id_confidence_measure, [None])
 
 
 # ---------------------------------------------------------------------------
