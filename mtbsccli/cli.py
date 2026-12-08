@@ -84,11 +84,19 @@ _LOGFILE: Optional[str] = None
 
 def _log(line: str) -> None:
     """Append a timestamped line to the logfile (no-op without --logfile)."""
+    global _LOGFILE
     if not _LOGFILE:
         return
+    logfile = _LOGFILE
     stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
-    with open(_LOGFILE, "a", encoding="utf-8") as fh:
-        fh.write(f"{stamp} {line}\n")
+    try:
+        with open(logfile, "a", encoding="utf-8") as fh:
+            fh.write(f"{stamp} {line}\n")
+    except OSError as exc:
+        _LOGFILE = None
+        click.echo(
+            f"Warning: could not write request log to {logfile}: {exc}", err=True
+        )
 
 
 def _install_request_logging(client: metaPyScape.ApiClient) -> None:
@@ -568,6 +576,8 @@ def convert2mztabm(
             err=True,
         )
         _handle_api_error(exc)
+    except Exception as exc:  # noqa: BLE001
+        _handle_connection_error(exc)
     feature_table = _call(featuretable_api.retrieve_feature_table, featuretable_id)
     samples = _call(samples_api.list_all_samples, featuretable_id)
     intensity_matrix = _call(
