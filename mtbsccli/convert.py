@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import urllib.parse
 from typing import Annotated, Dict, List, Literal, Optional, Tuple
@@ -738,6 +739,9 @@ def build_mztabm(
         smf_list.append(smf)
 
         aq_scores = getattr(ann, "aq_scores", None) if ann else None
+        msms_score = getattr(aq_scores, "msms_score", None)
+        if msms_score is not None and not math.isfinite(msms_score):
+            msms_score = None
         uses_msms = bool(
             ann
             and (
@@ -778,7 +782,7 @@ def build_mztabm(
                     name="ms level",
                     value="2" if uses_msms else "1",
                 ),
-                id_confidence_measure=[getattr(aq_scores, "msms_score", None) or 0.0],
+                id_confidence_measure=[msms_score],
                 rank=1,
                 opt=[OptColumnMapping(identifier="global_featureId", value=resolved_feature_id)],
             )

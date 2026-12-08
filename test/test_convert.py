@@ -24,6 +24,7 @@ Strategy
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 import unittest
@@ -761,7 +762,7 @@ class TestBuildMztabm(unittest.TestCase):
         self.assertIsNotNone(sme.theoretical_mass_to_charge)
         self.assertEqual(sme.spectra_references[0].ms_run_ref, 1)
         self.assertEqual(sme.spectra_references[0].reference, "index=5")
-        self.assertEqual(sme.id_confidence_measure, [0.0])
+        self.assertEqual(sme.id_confidence_measure, [None])
         self.assertEqual(sme.rank, 1)
         by_identifier = {item.identifier: item.value for item in sme.opt}
         self.assertEqual(by_identifier["global_featureId"], sme.evidence_input_id)
@@ -775,6 +776,19 @@ class TestBuildMztabm(unittest.TestCase):
             annotated.id_confidence_measure,
             [self.feature_table[42].primary_annotation.aq_scores.msms_score],
         )
+
+    def test_non_finite_sme_confidence_is_null(self):
+        result = self._build()
+        for feature, evidence in zip(
+            self.feature_table, result.small_molecule_evidence
+        ):
+            score = getattr(
+                getattr(feature.primary_annotation, "aq_scores", None),
+                "msms_score",
+                None,
+            )
+            if score is not None and not math.isfinite(score):
+                self.assertEqual(evidence.id_confidence_measure, [None])
 
 
 # ---------------------------------------------------------------------------
