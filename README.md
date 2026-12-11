@@ -35,6 +35,10 @@ Install the package with the `cli` extras to pull in the `click` dependency:
 pip install "git+https://github.com/sneumann/metaPyScape.git#egg=metaPyScape[cli]"
 ```
 
+For mzTab-M conversion, also install the dependencies from this repository's
+`requirements.txt`. The pymzTab-m revision is pinned because newer development
+versions can fail to write TSV files containing null values.
+
 ### Credential Handling
 
 The API key is **never** passed as a command-line argument to avoid exposure in
@@ -120,9 +124,11 @@ python -m mtbsccli get projects
 
 ## Converting mzTab-M JSON to tabular / classic mzTab-M
 
-Currently, the python `mztab_m_io.mztab_m_writer()` only outputs the JSON representation of m
-To use the output of the metaPyScape conversion in classic mzTab-M tools, you need to convert
-https://github.com/lifs-tools/jmzTab-m/tree/master?tab=readme-ov-file#converting-from-json 
+`mtbsccli convert2mztabm` writes TSV by default; use `-o json` for JSON.
+The JSON can be converted to classic mzTab-M with
+[jmzTab-m](https://github.com/lifs-tools/jmzTab-m/tree/master?tab=readme-ov-file#converting-from-json).
+For structural validation, the feature table's scan polarity must be available
+from the MetaboScape project metadata.
 
 ## Installation & Usage
 

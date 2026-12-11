@@ -6,4 +6,5 @@ urllib3 >= 1.15.1
 pyyaml >= 6.0
 pandas
 click >= 8.0
-git+https://github.com/lifs-tools/pymzTab-m.git@development
+# Keep the TSV writer before the upstream null-list serialization regression.
+git+https://github.com/lifs-tools/pymzTab-m.git@09d1fa92cc4dc7691a842a114585c2f989ebbb19

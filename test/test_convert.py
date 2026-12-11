@@ -215,6 +215,11 @@ class TestBuildMztabm(unittest.TestCase):
         self.assertEqual(mtd.title, self.project.name)
         self.assertEqual(mtd.description, self.project_info.description)
 
+    def test_cv_and_database_ids(self):
+        metadata = self._build().metadata
+        self.assertEqual([cv.id for cv in metadata.cv], [1, 2])
+        self.assertEqual([db.id for db in metadata.database], [1])
+
     def test_software_version_in_parameter(self):
         """Software[1] parameter value must be the MetaboScape version string."""
         from mtbsccli.convert import _METABOSCAPE_VERSION
@@ -711,7 +716,9 @@ class TestBuildMztabm(unittest.TestCase):
         with tempfile.NamedTemporaryFile(suffix=".mztab", delete=False) as fh:
             path = fh.name
         try:
-            _ = mztabm.write(result, path, format="tsv")
+            context = mztabm.write(result, path, format="tsv")
+            self.assertTrue(context.success, context.messages)
+            self.assertFalse(context.messages)
             self.assertTrue(os.path.exists(path))
             with open(path) as fh:
                 lines = fh.read().splitlines()
@@ -722,7 +729,9 @@ class TestBuildMztabm(unittest.TestCase):
                 lines,
             )
             self.assertFalse(any("-group_refs" in line for line in lines))
-            self.assertTrue(any(line.startswith("SEH\t") for line in lines))
+            header = next(line.split("\t") for line in lines if line.startswith("SEH\t"))
+            self.assertIn("spectra_ref", header)
+            self.assertNotIn("spectra_references", header)
         finally:
             os.unlink(path)
 
@@ -734,8 +743,23 @@ class TestBuildMztabm(unittest.TestCase):
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as fh:
             path = fh.name
         try:
-            _ = mztabm.write(result, path, format="json")
-            self.assertTrue(os.path.exists(path))
+            context = mztabm.write(result, path, format="json")
+            self.assertTrue(context.success, context.messages)
+            with open(path) as fh:
+                data = json.load(fh)
+            self.assertEqual([cv["id"] for cv in data["metadata"]["cv"]], [1, 2])
+            self.assertEqual([db["id"] for db in data["metadata"]["database"]], [1])
+            self.assertEqual(data["metadata"]["mzTab-profile"], "M+S+F+E")
+            self.assertEqual(
+                data["metadata"]["study_variable_group"][0]["study_variable_refs"],
+                [1, 2],
+            )
+            for evidence in data["smallMoleculeEvidence"]:
+                reference = evidence["spectra_ref"][0]
+                self.assertEqual(reference["reference"], "index=5")
+                self.assertEqual(reference["ms_run"], data["metadata"]["ms_run"][0]["id"])
+                self.assertNotIn("ms_run_ref", reference)
+                self.assertNotIn("spectra_references", evidence)
         finally:
             os.unlink(path)
 

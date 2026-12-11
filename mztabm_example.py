@@ -41,6 +41,7 @@ MTD = Metadata(
     ],
     cv=[
         CV(
+            id=1,
             label="MS",
             full_name="Mass Spectrometry Ontology",
             version="4.1.38",
@@ -64,6 +65,7 @@ MTD = Metadata(
     ),
     database=[
         Database(
+            id=1,
             param=Parameter(name="inhouse"),
             prefix="HMDB",
             version="",

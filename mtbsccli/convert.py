@@ -9,7 +9,7 @@ import urllib.parse
 from typing import Annotated, Dict, List, Literal, Optional, Tuple
 
 import metaPyScape
-from pydantic import Field
+from pydantic import Field, field_serializer
 from mztab_m_io.model.common import (
     CV,
     Assay,
@@ -50,6 +50,7 @@ _POLARITY_PARAM: Dict[str, Parameter] = {
 }
 
 _MS_CV = CV(
+    id=1,
     label="MS",
     full_name="Mass Spectrometry Ontology",
     version="4.1.38",
@@ -57,6 +58,7 @@ _MS_CV = CV(
 )
 
 _STATO_CV = CV(
+    id=2,
     label="STATO",
     full_name="Statistics Ontology",
     version="2018-06-15",
@@ -171,6 +173,39 @@ class Metadata21(Metadata):
             merged_lines.append(line)
         _flush_pending()
         return "\n".join(merged_lines)
+
+
+class MzTabM21(MzTabM):
+    @field_serializer("metadata", mode="wrap", when_used="json")
+    def serialize_metadata(self, metadata, handler):
+        data = handler(metadata)
+        if isinstance(metadata, Metadata21):
+            data["mzTab-profile"] = metadata.mztab_profile
+            for group_data, group in zip(
+                data.get("study_variable_group", []), metadata.study_variable_group or []
+            ):
+                if isinstance(group, StudyVariableGroup21) and group.study_variable_refs:
+                    refs = []
+                    for ref in group.study_variable_refs:
+                        match = re.fullmatch(r"study_variable\[(\d+)\]", ref)
+                        if match is None:
+                            raise ValueError(f"Invalid study variable reference: {ref}")
+                        refs.append(int(match.group(1)))
+                    group_data["study_variable_refs"] = refs
+        return data
+
+    @field_serializer("small_molecule_evidence", mode="wrap", when_used="json")
+    def serialize_evidence(self, evidence, handler):
+        rows = handler(evidence)
+        if rows is not None:
+            for row in rows:
+                if "spectra_references" in row:
+                    row["spectra_ref"] = row.pop("spectra_references")
+                    for reference in row["spectra_ref"] or []:
+                        run_id = reference.pop("ms_run_ref", None)
+                        if run_id is not None:
+                            reference["ms_run"] = run_id
+        return rows
 
 
 def _wrap(value) -> Optional[List]:
@@ -614,6 +649,7 @@ def build_mztabm(
         ),
         database=[
             Database(
+                id=1,
                 param=Parameter(
                     name=_METABOSCAPE_PARAM.name,
                     value=software_version,
@@ -788,7 +824,7 @@ def build_mztabm(
             )
         )
 
-    return MzTabM(
+    return MzTabM21(
         metadata=MTD,
         small_molecule_summary=sml_list,
         small_molecule_feature=smf_list,
